@@ -1,0 +1,105 @@
+# test ──► evaluate ──► docker ──► publish (solo en main)
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,api]"
+      - run: ruff check .
+      - run: pytest -q
+
+  evaluate:
+    name: Gate de calidad (execution accuracy)
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      AGENT_BACKEND: local
+      DATA_SOURCE: ejemplo   # datos fijos: el resultado no depende del día
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - run: python -m agente_dolar.etl
+      - name: Evaluar (falla si baja del 90%)
+        run: python -m agente_dolar.evaluate run --out eval/results/ci.csv --min-accuracy 0.9
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluacion
+          path: eval/results/ci.csv
+
+  docker:
+    name: Build y smoke test
+    needs: [test, evaluate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker build --target api -t agente-dolar-api:ci .
+          docker build --target ui -t agente-dolar-ui:ci .
+      - name: Levantar la API (descarga datos reales de ArgentinaDatos)
+        run: docker run -d --name api -p 8000:8000 agente-dolar-api:ci
+      - name: Esperar el healthcheck
+        run: |
+          for i in $(seq 1 40); do curl -fs http://localhost:8000/salud && exit 0; sleep 3; done
+          exit 1
+      - name: Smoke test de punta a punta
+        run: |
+          curl -fs http://localhost:8000/fuente
+          curl -fs -X POST http://localhost:8000/preguntar -H "content-type: application/json" \
+            -d '{"pregunta": "¿Cuál es la brecha entre el blue y el oficial?"}' | tee respuesta.json
+          python3 -c "import json; d = json.load(open('respuesta.json')); assert d['estado'] == 'ok' and d['graficos'], d"
+      - if: failure()
+        run: docker logs api
+
+  publish:
+    name: Publicar imágenes (CD)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: api
+          push: true
+          tags: |
+            ${{ env.IMAGE }}/api:latest
+            ${{ env.IMAGE }}/api:${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ui
+          push: true
+          tags: |
+            ${{ env.IMAGE }}/ui:latest
+            ${{ env.IMAGE }}/ui:${{ github.sha }}

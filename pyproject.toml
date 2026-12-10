@@ -1,0 +1,30 @@
+[project]
+name = "agente-dolar"
+version = "0.1.0"
+description = "Agente text-to-SQL con Claude que responde preguntas sobre el dólar en Argentina, con gráficos, Docker y CI/CD"
+requires-python = ">=3.10"
+dependencies = ["numpy", "python-dotenv"]
+
+[project.optional-dependencies]
+claude = ["anthropic"]
+api = ["fastapi", "uvicorn"]
+ui = ["streamlit", "requests", "pandas", "plotly"]
+dev = ["pytest", "httpx", "ruff"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

@@ -1,0 +1,13 @@
+id,pregunta,sql_referencia,tipo
+1,¿A cuánto está el dólar blue?,SELECT venta FROM cotizaciones WHERE casa = 'blue' ORDER BY fecha DESC LIMIT 1,pesos
+2,¿A cuánto está el MEP?,SELECT venta FROM cotizaciones WHERE casa = 'bolsa' ORDER BY fecha DESC LIMIT 1,pesos
+3,Precio del dólar oficial,SELECT venta FROM cotizaciones WHERE casa = 'oficial' ORDER BY fecha DESC LIMIT 1,pesos
+4,¿Cuál fue el máximo del blue en 2025?,"SELECT MAX(venta) FROM cotizaciones WHERE casa = 'blue' AND strftime('%Y', fecha) = '2025'",pesos
+5,¿Cuál fue el mínimo del oficial en 2026?,"SELECT MIN(venta) FROM cotizaciones WHERE casa = 'oficial' AND strftime('%Y', fecha) = '2026'",pesos
+6,¿Cuál fue el máximo del mayorista en 2026?,"SELECT MAX(venta) FROM cotizaciones WHERE casa = 'mayorista' AND strftime('%Y', fecha) = '2026'",pesos
+7,¿Cuál fue el promedio del CCL en 2025?,"SELECT AVG(venta) FROM cotizaciones WHERE casa = 'contadoconliqui' AND strftime('%Y', fecha) = '2025'",pesos
+8,¿Cuál fue el promedio del blue en 2026?,"SELECT AVG(venta) FROM cotizaciones WHERE casa = 'blue' AND strftime('%Y', fecha) = '2026'",pesos
+9,¿Cuánto varió el blue en 2025?,"WITH r AS (SELECT MIN(fecha) p, MAX(fecha) u FROM cotizaciones WHERE casa = 'blue' AND strftime('%Y', fecha) = '2025') SELECT (u.venta / p.venta - 1) * 100 FROM r JOIN cotizaciones p ON p.fecha = r.p AND p.casa = 'blue' JOIN cotizaciones u ON u.fecha = r.u AND u.casa = 'blue'",porcentaje
+10,¿Cuánto subió el CCL en el último mes?,"WITH d AS (SELECT date(MAX(fecha), '-30 days') desde FROM cotizaciones WHERE casa = 'contadoconliqui'), r AS (SELECT MIN(fecha) p, MAX(fecha) u FROM cotizaciones, d WHERE casa = 'contadoconliqui' AND fecha >= d.desde) SELECT (u.venta / p.venta - 1) * 100 FROM r JOIN cotizaciones p ON p.fecha = r.p AND p.casa = 'contadoconliqui' JOIN cotizaciones u ON u.fecha = r.u AND u.casa = 'contadoconliqui'",porcentaje
+11,¿Cuál es la brecha entre el blue y el oficial?,SELECT (b.venta / o.venta - 1) * 100 FROM cotizaciones b JOIN cotizaciones o ON o.fecha = b.fecha AND o.casa = 'oficial' WHERE b.casa = 'blue' ORDER BY b.fecha DESC LIMIT 1,porcentaje
+12,¿Cuánto vale el euro hoy?,,sin_datos

@@ -1,0 +1,35 @@
+# Evaluación con Claude real, a mano (Actions → Run workflow). Consume tokens.
+# Clave en Settings → Secrets and variables → Actions → ANTHROPIC_API_KEY
+name: Evaluación con Claude
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_accuracy:
+        description: "Mínimo de aciertos (0 a 1)"
+        default: "0.9"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate-claude:
+    runs-on: ubuntu-latest
+    env:
+      AGENT_BACKEND: claude
+      DATA_SOURCE: ejemplo
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[claude]"
+      - run: python -m agente_dolar.etl
+      - run: python -m agente_dolar.evaluate run --out eval/results/claude.csv --min-accuracy ${{ inputs.min_accuracy }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluacion-claude
+          path: eval/results/claude.csv
