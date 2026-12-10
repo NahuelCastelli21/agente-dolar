@@ -2,6 +2,8 @@
 
 ![CI/CD](https://github.com/NahuelCastelli21/agente-dolar/actions/workflows/ci-cd.yml/badge.svg)
 
+https://github.com/user-attachments/assets/6a4fa26b-20a0-4fb2-9b82-4acac1d0a5a1
+
 Un agente con **Claude** que responde en lenguaje natural preguntas sobre el dólar en Argentina (*"¿cuál fue el máximo del blue este año?"*, *"¿cuánto varió el MEP en el último mes?"*, *"¿cuál es la brecha?"*) y devuelve **la respuesta, un gráfico y el SQL que usó**.
 
 Por dentro es un agente **text-to-SQL con tool use**: Claude escribe las consultas, el código las ejecuta con guardrails de solo lectura y Claude redacta la respuesta solo con esos resultados. Los datos se descargan con un ETL desde la API pública de [ArgentinaDatos](https://argentinadatos.com/).
